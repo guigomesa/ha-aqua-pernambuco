@@ -1,0 +1,36 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "interruption": {
+        "default": "mdi:water-off",
+        "state": {
+          "off": "mdi:water-check"
+        }
+      }
+    },
+    "calendar": {
+      "interruptions": {
+        "default": "mdi:calendar-alert"
+      }
+    },
+    "sensor": {
+      "situation": {
+        "default": "mdi:water",
+        "state": {
+          "sem_agua": "mdi:water-off",
+          "manutencao": "mdi:pipe-wrench",
+          "fora_do_horario": "mdi:water-off-outline"
+        }
+      },
+      "interruption_start": {
+        "default": "mdi:water-remove"
+      },
+      "interruption_end": {
+        "default": "mdi:water-plus"
+      },
+      "published_until": {
+        "default": "mdi:calendar-end"
+      }
+    }
+  }
+}

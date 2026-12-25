@@ -1,0 +1,3 @@
+pytest-homeassistant-custom-component==0.13.375
+# Pinned to the version Home Assistant expects; newer releases break the bluetooth test fixture.
+habluetooth==7.1.2
