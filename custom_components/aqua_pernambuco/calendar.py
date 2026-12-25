@@ -11,7 +11,7 @@ from homeassistant.util import dt as dt_util
 
 from .coordinator import AquaPernambucoConfigEntry, AquaPernambucoCoordinator
 from .entity import AquaPernambucoEntity
-from .model import Period, Situation, current_or_next_interruption, interruption_blocks
+from .model import Period, Situation, interruption_blocks
 
 PARALLEL_UPDATES = 0
 
@@ -50,7 +50,15 @@ class AquaPernambucoCalendar(AquaPernambucoEntity, CalendarEntity):
     def event(self) -> CalendarEvent | None:
         """Return the current or next interruption."""
         data = self.coordinator.data
-        block = current_or_next_interruption(data.periods, dt_util.now())
+        now = dt_util.now()
+        block = next(
+            (
+                b
+                for b in interruption_blocks(data.periods, same_situation=True)
+                if b.end > now
+            ),
+            None,
+        )
         return _event(block, data.area.name) if block else None
 
     async def async_get_events(
@@ -60,6 +68,6 @@ class AquaPernambucoCalendar(AquaPernambucoEntity, CalendarEntity):
         data = self.coordinator.data
         return [
             _event(block, data.area.name)
-            for block in interruption_blocks(data.periods)
+            for block in interruption_blocks(data.periods, same_situation=True)
             if block.start < end_date and block.end > start_date
         ]

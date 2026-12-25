@@ -12,9 +12,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
-from custom_components.aqua_pernambuco.const import CONF_AREA_ID, DOMAIN, UPDATE_INTERVAL
+from custom_components.aqua_pernambuco.const import CONF_AREA_ID, DOMAIN, STALE_AFTER, UPDATE_INTERVAL
 
-from .conftest import AREA, AREAS_URL, CALENDAR_URL, at, calendar_rows, features
+from .conftest import AREA, AREAS_URL, CALENDAR_URL, at, calendar_rows, features, wall_ms
 
 SITUATION = "sensor.agua_d19_abastecimento"
 INTERRUPTION = "binary_sensor.agua_d19_interrupcao_anunciada"
@@ -73,7 +73,7 @@ async def test_calendar_events(hass: HomeAssistant, setup) -> None:
     assert events[0]["summary"] == "Sem água"
 
 
-async def test_unavailable_when_service_fails(
+async def test_cached_calendar_survives_short_outage(
     hass: HomeAssistant, setup, aioclient_mock, freezer: FrozenDateTimeFactory
 ) -> None:
     aioclient_mock.clear_requests()
@@ -81,8 +81,49 @@ async def test_unavailable_when_service_fails(
     freezer.tick(UPDATE_INTERVAL)
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
+    assert aioclient_mock.call_count == 1
+    # 06:20: the poll failed, but the cached calendar still says no water.
+    assert hass.states.get(SITUATION).state == "sem_agua"
+
+    for _ in range(int(STALE_AFTER / UPDATE_INTERVAL)):
+        freezer.tick(UPDATE_INTERVAL)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
     assert hass.states.get(SITUATION).state == STATE_UNAVAILABLE
     assert hass.states.get(INTERRUPTION).state == STATE_UNAVAILABLE
+
+
+async def test_boundary_timer_chains_without_polling(
+    hass: HomeAssistant, aioclient_mock, freezer: FrozenDateTimeFactory
+) -> None:
+    await hass.config.async_update(time_zone="America/Recife", language="pt-BR")
+    freezer.move_to(at(2026, 12, 7, 5, 50))
+    aioclient_mock.get(AREAS_URL, json=features(AREA))
+    aioclient_mock.get(
+        CALENDAR_URL,
+        json=features(
+            {"Inicio": wall_ms(2026, 12, 7), "Termino": wall_ms(2026, 12, 7, 5, 59), "situacao": "Com água"},
+            {"Inicio": wall_ms(2026, 12, 7, 6), "Termino": wall_ms(2026, 12, 7, 6, 4), "situacao": "Manutenção"},
+            {"Inicio": wall_ms(2026, 12, 7, 6, 5), "Termino": wall_ms(2026, 12, 7, 23, 59), "situacao": "Com água"},
+        ),
+    )
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="D19", data={CONF_AREA_ID: "D19"})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    calls = aioclient_mock.call_count
+    assert hass.states.get(SITUATION).state == "com_agua"
+
+    freezer.move_to(at(2026, 12, 7, 6, 0, 1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(SITUATION).state == "manutencao"
+
+    freezer.move_to(at(2026, 12, 7, 6, 5, 1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(SITUATION).state == "com_agua"
+    assert aioclient_mock.call_count == calls
 
 
 async def test_unknown_after_published_calendar(

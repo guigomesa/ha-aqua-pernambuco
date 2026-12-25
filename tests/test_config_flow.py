@@ -1,6 +1,7 @@
 """Tests for the config flow."""
 
 import aiohttp
+import pytest
 
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
@@ -9,7 +10,13 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.aqua_pernambuco.const import CONF_AREA_ID, DOMAIN
 
-from .conftest import AREA, AREAS_URL, CDC_URL, OTHER_AREA, REGISTRATION_URL, features
+from .conftest import AREA, AREAS_URL, CALENDAR_URL, CDC_URL, OTHER_AREA, REGISTRATION_URL, calendar_rows, features
+
+
+@pytest.fixture(autouse=True)
+def mock_calendar(aioclient_mock) -> None:
+    """The entry set up after a flow polls the calendar."""
+    aioclient_mock.get(CALENDAR_URL, json=features(*calendar_rows()))
 
 
 async def _start(hass: HomeAssistant, option: str) -> dict:
@@ -23,7 +30,6 @@ async def _start(hass: HomeAssistant, option: str) -> dict:
 async def test_cdc_creates_entry_without_storing_cdc(hass: HomeAssistant, aioclient_mock) -> None:
     aioclient_mock.get(CDC_URL, json=features({"ID_AREA": "D19"}))
     aioclient_mock.get(AREAS_URL, json=features(AREA))
-    aioclient_mock.get(f"{AREAS_URL}", json=features(AREA))
     result = await _start(hass, "cdc")
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"cdc": "1234-5"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -43,6 +49,7 @@ async def test_cdc_errors(hass: HomeAssistant, aioclient_mock) -> None:
 
     aioclient_mock.clear_requests()
     aioclient_mock.get(CDC_URL, exc=aiohttp.ClientError())
+    aioclient_mock.get(CALENDAR_URL, json=features(*calendar_rows()))
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"cdc": "999"})
     assert result["errors"] == {"base": "cannot_connect"}
 

@@ -79,8 +79,9 @@ def period_from_attributes(attributes: dict) -> Period | None:
         return None
     start = wall_clock_from_epoch_ms(start_ms)
     end = wall_clock_from_epoch_ms(end_ms)
-    # "Termino" is the last minute in effect (e.g. 23:59 or 05:59).
-    if end.minute == 59:
+    # "Termino" is the last minute in effect (17:00 is followed by 17:01),
+    # except an exact midnight, which does not take the next day (as the site).
+    if (end.hour, end.minute) != (0, 0):
         end += timedelta(minutes=1)
     if end <= start:
         return None
@@ -113,24 +114,32 @@ def interruption_at(periods: Iterable[Period], when: datetime) -> bool | None:
     return None
 
 
-def interruption_blocks(periods: Iterable[Period]) -> list[Period]:
+def interruption_blocks(
+    periods: Iterable[Period], *, same_situation: bool = False
+) -> list[Period]:
     """Merge overlapping or adjacent interruptions into blocks.
 
-    A merged block takes the highest-priority situation among its parts.
+    With same_situation, only interruptions of the same kind are merged;
+    otherwise a block takes the highest-priority situation among its parts.
     """
     blocks: list[Period] = []
     for period in sorted(
-        (p for p in periods if p.situation in INTERRUPTIONS), key=lambda p: p.start
+        (p for p in periods if p.situation in INTERRUPTIONS),
+        key=lambda p: (p.situation.value, p.start) if same_situation else p.start,
     ):
-        if blocks and period.start <= blocks[-1].end:
-            last = blocks[-1]
+        last = blocks[-1] if blocks else None
+        if (
+            last is not None
+            and period.start <= last.end
+            and (not same_situation or period.situation is last.situation)
+        ):
             situation = max(
                 (last.situation, period.situation), key=_PRIORITY.__getitem__
             )
             blocks[-1] = Period(last.start, max(last.end, period.end), situation)
         else:
             blocks.append(period)
-    return blocks
+    return sorted(blocks, key=lambda p: p.start)
 
 
 def current_or_next_interruption(

@@ -30,7 +30,9 @@ Só o código da área fica guardado. CDC, matrícula e coordenadas são usados 
 | Interrupções (calendário) | Cada interrupção anunciada como evento, para usar no painel e em automações. |
 | Calendário publicado até (diagnóstico) | Até quando a empresa já publicou o calendário da área. |
 
-O calendário é consultado a cada 30 minutos, e os estados mudam no minuto exato em que um período começa ou termina.
+O calendário é consultado a cada 30 minutos, e os estados mudam no minuto exato em que um período começa ou termina. Se o serviço ficar fora do ar, as entidades continuam valendo pelo calendário já baixado por até 6 horas e depois ficam indisponíveis.
+
+No calendário, cada tipo (Sem água, Manutenção) é um evento separado. Os sensores de início e fim tratam interrupções encostadas como uma só, para o fim indicar quando a água volta.
 
 ## Exemplo de automação
 
@@ -40,6 +42,7 @@ Aviso assim que uma interrupção nova é anunciada (pega também as anunciadas 
 triggers:
   - trigger: state
     entity_id: sensor.agua_d19_inicio_da_interrupcao
+    not_from: [unknown, unavailable]
     not_to: [unknown, unavailable]
 actions:
   - action: notify.notify

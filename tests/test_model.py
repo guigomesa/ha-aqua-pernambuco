@@ -1,6 +1,6 @@
 """Tests for the pure calendar model."""
 
-from datetime import timedelta
+from datetime import UTC, datetime
 
 from custom_components.aqua_pernambuco.model import (
     Period,
@@ -33,12 +33,37 @@ def test_wall_clock_is_reinterpreted_in_utility_time_zone() -> None:
     assert period.situation is Situation.NO_WATER
 
 
-def test_end_not_on_minute_59_is_kept() -> None:
+def test_end_minute_is_inclusive_except_midnight() -> None:
     period = period_from_attributes(
-        {"Inicio": wall_ms(2026, 12, 7), "Termino": wall_ms(2026, 12, 7, 6), "situacao": "Sem água"}
+        {"Inicio": wall_ms(2026, 12, 7), "Termino": wall_ms(2026, 12, 7, 17), "situacao": "Manutenção"}
     )
     assert period is not None
-    assert period.end == at(2026, 12, 7, 6)
+    assert period.end == at(2026, 12, 7, 17, 1)
+    midnight = period_from_attributes(
+        {"Inicio": wall_ms(2026, 12, 7), "Termino": wall_ms(2026, 12, 8), "situacao": "Sem água"}
+    )
+    assert midnight is not None
+    assert midnight.end == at(2026, 12, 8)
+
+
+def test_rows_one_minute_apart_leave_no_gap() -> None:
+    rows = [
+        {"Inicio": wall_ms(2026, 12, 7, 8), "Termino": wall_ms(2026, 12, 7, 17), "situacao": "Manutenção"},
+        {"Inicio": wall_ms(2026, 12, 7, 17, 1), "Termino": wall_ms(2026, 12, 7, 20), "situacao": "Sem água"},
+        {"Inicio": wall_ms(2026, 12, 7, 20, 1), "Termino": wall_ms(2026, 12, 7, 23, 59), "situacao": "Com água"},
+    ]
+    p = [x for x in map(period_from_attributes, rows) if x]
+    assert situation_at(p, at(2026, 12, 7, 17, 0, 30)) is Situation.MAINTENANCE
+    assert situation_at(p, at(2026, 12, 7, 17, 1)) is Situation.NO_WATER
+    assert situation_at(p, at(2026, 12, 7, 20, 0, 30)) is Situation.NO_WATER
+    assert situation_at(p, at(2026, 12, 7, 20, 1)) is Situation.WATER
+    assert interruption_blocks(p) == [
+        Period(at(2026, 12, 7, 8), at(2026, 12, 7, 20, 1), Situation.NO_WATER)
+    ]
+    assert interruption_blocks(p, same_situation=True) == [
+        Period(at(2026, 12, 7, 8), at(2026, 12, 7, 17, 1), Situation.MAINTENANCE),
+        Period(at(2026, 12, 7, 17, 1), at(2026, 12, 7, 20, 1), Situation.NO_WATER),
+    ]
 
 
 def test_unusable_rows_are_dropped() -> None:
@@ -111,5 +136,5 @@ def test_next_boundary_and_published_until() -> None:
 
 
 def test_wall_clock_literal_uses_utility_time_zone() -> None:
-    utc_moment = at(2026, 12, 24, 6) + timedelta(0)
-    assert wall_clock_literal(utc_moment.astimezone(tz=None)) == "2026-12-24 06:00:00"
+    utc_moment = datetime(2026, 12, 24, 9, tzinfo=UTC)
+    assert wall_clock_literal(utc_moment) == "2026-12-24 06:00:00"

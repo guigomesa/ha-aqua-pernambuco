@@ -22,3 +22,5 @@ LOOKBACK: Final = timedelta(days=1)
 LOOKAHEAD: Final = timedelta(days=90)
 # Distance used to warn that the chosen point sits near another area.
 BORDER_CHECK_DISTANCE_M: Final = 100
+# Keep entities available on cached data while polls fail for this long.
+STALE_AFTER: Final = timedelta(hours=6)
