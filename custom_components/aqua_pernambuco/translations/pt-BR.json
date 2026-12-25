@@ -73,8 +73,7 @@
         "state": {
           "com_agua": "Com água",
           "sem_agua": "Sem água",
-          "manutencao": "Manutenção",
-          "fora_do_horario": "Fora do horário de abastecimento"
+          "manutencao": "Manutenção"
         }
       },
       "interruption_start": {

@@ -18,7 +18,6 @@ class Situation(StrEnum):
     WATER = "com_agua"
     NO_WATER = "sem_agua"
     MAINTENANCE = "manutencao"
-    OUTSIDE_SUPPLY_HOURS = "fora_do_horario"
 
 
 RAW_SITUATIONS: dict[str, Situation] = {
@@ -89,16 +88,28 @@ def period_from_attributes(attributes: dict) -> Period | None:
 
 
 def situation_at(periods: Iterable[Period], when: datetime) -> Situation | None:
-    """Return the situation in effect, or None when the calendar has no data.
+    """Return the situation in effect, or None when no period covers the moment.
 
-    A moment that no period covers, while the calendar still has periods
-    after it, is outside the area's supply hours (rotation schedule).
+    The public site leaves uncovered minutes blank too, so nothing is assumed.
     """
     covering = [p.situation for p in periods if p.covers(when)]
-    if covering:
-        return max(covering, key=_PRIORITY.__getitem__)
-    if any(p.end > when for p in periods):
-        return Situation.OUTSIDE_SUPPLY_HOURS
+    if not covering:
+        return None
+    return max(covering, key=_PRIORITY.__getitem__)
+
+
+def interruption_at(periods: Iterable[Period], when: datetime) -> bool | None:
+    """Return whether an interruption is announced for the moment.
+
+    False when none is announced while the calendar is published beyond the
+    moment; None once the published calendar has ended.
+    """
+    periods = list(periods)
+    situation = situation_at(periods, when)
+    if situation in INTERRUPTIONS:
+        return True
+    if situation is not None or any(p.end > when for p in periods):
+        return False
     return None
 
 

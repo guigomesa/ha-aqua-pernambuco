@@ -18,8 +18,7 @@
         "default": "mdi:water",
         "state": {
           "sem_agua": "mdi:water-off",
-          "manutencao": "mdi:pipe-wrench",
-          "fora_do_horario": "mdi:water-off-outline"
+          "manutencao": "mdi:pipe-wrench"
         }
       },
       "interruption_start": {

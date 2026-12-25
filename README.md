@@ -24,8 +24,8 @@ Só o código da área fica guardado. CDC, matrícula e coordenadas são usados 
 
 | Entidade | O que mostra |
 |---|---|
-| Abastecimento (sensor) | `com_agua`, `sem_agua`, `manutencao` ou `fora_do_horario` (área com rodízio fora da janela de abastecimento). Fica *desconhecido* quando o calendário publicado acaba. |
-| Interrupção anunciada (binary sensor) | Ligado durante "Sem água" ou "Manutenção". |
+| Abastecimento (sensor) | `com_agua`, `sem_agua` ou `manutencao`. Fica *desconhecido* quando nenhum período publicado cobre o momento (o site também deixa em branco), por exemplo fora da janela de uma área com rodízio ou depois do fim do calendário. |
+| Interrupção anunciada (binary sensor) | Ligado durante "Sem água" ou "Manutenção". Desligado quando nada foi anunciado para o momento. Fica *desconhecido* quando o calendário publicado acaba. |
 | Início / Fim da interrupção (sensores de data) | A interrupção em curso ou a próxima. |
 | Interrupções (calendário) | Cada interrupção anunciada como evento, para usar no painel e em automações. |
 | Calendário publicado até (diagnóstico) | Até quando a empresa já publicou o calendário da área. |
@@ -34,25 +34,23 @@ O calendário é consultado a cada 30 minutos, e os estados mudam no minuto exat
 
 ## Exemplo de automação
 
-Aviso na véspera de uma interrupção:
+Aviso assim que uma interrupção nova é anunciada (pega também as anunciadas em cima da hora):
 
 ```yaml
 triggers:
-  - trigger: calendar
-    event: start
-    entity_id: calendar.agua_d19_interrupcoes
-    offset: "-12:00:00"
+  - trigger: state
+    entity_id: sensor.agua_d19_inicio_da_interrupcao
+    not_to: [unknown, unavailable]
 actions:
   - action: notify.notify
     data:
       title: "Vai faltar água"
       message: >-
-        {{ trigger.calendar_event.summary }} de
-        {{ as_timestamp(trigger.calendar_event.start) | timestamp_custom('%d/%m %H:%M') }} até
-        {{ as_timestamp(trigger.calendar_event.end) | timestamp_custom('%d/%m %H:%M') }}.
+        De {{ as_timestamp(states('sensor.agua_d19_inicio_da_interrupcao')) | timestamp_custom('%d/%m %H:%M') }}
+        até {{ as_timestamp(states('sensor.agua_d19_fim_da_interrupcao')) | timestamp_custom('%d/%m %H:%M') }}.
 ```
 
-Troque `calendar.agua_d19_interrupcoes` pela entidade da sua área.
+Troque `agua_d19` pelo prefixo das entidades da sua área.
 
 ## De onde vêm os dados
 

@@ -6,6 +6,7 @@ from custom_components.aqua_pernambuco.model import (
     Period,
     Situation,
     current_or_next_interruption,
+    interruption_at,
     interruption_blocks,
     next_boundary,
     period_from_attributes,
@@ -60,12 +61,16 @@ def test_situation_is_none_after_the_published_calendar() -> None:
     assert situation_at([], at(2026, 12, 1)) is None
 
 
-def test_gap_in_rotation_is_outside_supply_hours() -> None:
+def test_uncovered_moment_is_unknown_but_not_an_interruption() -> None:
     p = [
         Period(at(2026, 12, 1, 6), at(2026, 12, 1, 18), Situation.WATER),
-        Period(at(2026, 12, 2, 6), at(2026, 12, 2, 18), Situation.WATER),
+        Period(at(2026, 12, 2, 6), at(2026, 12, 2, 18), Situation.NO_WATER),
     ]
-    assert situation_at(p, at(2026, 12, 1, 20)) is Situation.OUTSIDE_SUPPLY_HOURS
+    assert situation_at(p, at(2026, 12, 1, 20)) is None
+    assert interruption_at(p, at(2026, 12, 1, 20)) is False
+    assert interruption_at(p, at(2026, 12, 2, 7)) is True
+    assert interruption_at(p, at(2026, 12, 1, 7)) is False
+    assert interruption_at(p, at(2026, 12, 3)) is None
 
 
 def test_overlap_uses_site_priority() -> None:
