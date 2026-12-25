@@ -14,7 +14,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import AquaPernambucoClient, AquaPernambucoError
-from .const import CONF_AREA_ID, DOMAIN, LOOKAHEAD, LOOKBACK, UPDATE_INTERVAL
+from .const import CONF_AREA_ID, DOMAIN, LOOKAHEAD, LOOKBACK, STALE_AFTER, UPDATE_INTERVAL
 from .model import Period, SupplyArea, next_boundary
 
 _LOGGER = logging.getLogger(__name__)
@@ -46,7 +46,9 @@ class AquaPernambucoCoordinator(DataUpdateCoordinator[AquaPernambucoData]):
         self.area_id: str = entry.data[CONF_AREA_ID]
         self.client = AquaPernambucoClient(async_get_clientsession(hass))
         self._area: SupplyArea | None = None
+        self.last_success: datetime | None = None
         self._unsub_boundary: CALLBACK_TYPE | None = None
+        self._unsub_stale: CALLBACK_TYPE | None = None
 
     async def _async_update_data(self) -> AquaPernambucoData:
         now = dt_util.now()
@@ -61,6 +63,8 @@ class AquaPernambucoCoordinator(DataUpdateCoordinator[AquaPernambucoData]):
         except AquaPernambucoError as err:
             raise UpdateFailed(f"Error fetching calendar: {err}") from err
         self._schedule_boundary(periods, now)
+        self.last_success = now
+        self._schedule_stale(now)
         return AquaPernambucoData(area=self._area, periods=periods)
 
     @callback
@@ -68,7 +72,7 @@ class AquaPernambucoCoordinator(DataUpdateCoordinator[AquaPernambucoData]):
         """Refresh entity states exactly when the next period starts or ends."""
         self._cancel_boundary()
         boundary = next_boundary(periods, now)
-        if boundary is None or boundary - now > UPDATE_INTERVAL:
+        if boundary is None:
             return
         self._unsub_boundary = async_track_point_in_time(
             self.hass, self._handle_boundary, boundary
@@ -82,12 +86,29 @@ class AquaPernambucoCoordinator(DataUpdateCoordinator[AquaPernambucoData]):
             self._schedule_boundary(self.data.periods, now)
 
     @callback
+    def _schedule_stale(self, now: datetime) -> None:
+        """Make entities re-check availability once the cached data is too old."""
+        if self._unsub_stale is not None:
+            self._unsub_stale()
+        self._unsub_stale = async_track_point_in_time(
+            self.hass, self._handle_stale, now + STALE_AFTER
+        )
+
+    @callback
+    def _handle_stale(self, now: datetime) -> None:
+        self._unsub_stale = None
+        self.async_update_listeners()
+
+    @callback
     def _cancel_boundary(self) -> None:
         if self._unsub_boundary is not None:
             self._unsub_boundary()
             self._unsub_boundary = None
 
     async def async_shutdown(self) -> None:
-        """Cancel the boundary timer."""
+        """Cancel the timers."""
         self._cancel_boundary()
+        if self._unsub_stale is not None:
+            self._unsub_stale()
+            self._unsub_stale = None
         await super().async_shutdown()

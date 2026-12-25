@@ -1,0 +1,12 @@
+{
+  "domain": "aqua_pernambuco",
+  "name": "AQUA Pernambuco",
+  "codeowners": ["@guigomesa"],
+  "config_flow": true,
+  "documentation": "https://github.com/guigomesa/ha-aqua-pernambuco",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/guigomesa/ha-aqua-pernambuco/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

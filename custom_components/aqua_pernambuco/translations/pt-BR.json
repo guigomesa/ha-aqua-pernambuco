@@ -1,0 +1,90 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Encontre a sua área de abastecimento",
+        "description": "O calendário público da AQUA Pernambuco anuncia, por área de abastecimento, quando vai faltar água ou haver manutenção. Escolha como encontrar a sua área. O CDC e a matrícula estão na conta de água.",
+        "menu_options": {
+          "cdc": "Pelo CDC (conta de água)",
+          "registration": "Pela matrícula (conta de água)",
+          "location": "Pela localização no mapa"
+        }
+      },
+      "cdc": {
+        "title": "CDC",
+        "data": {
+          "cdc": "CDC"
+        },
+        "data_description": {
+          "cdc": "Só os números, como aparecem na conta de água. É usado uma vez para achar a área e não fica guardado."
+        }
+      },
+      "registration": {
+        "title": "Matrícula",
+        "data": {
+          "registration": "Matrícula"
+        },
+        "data_description": {
+          "registration": "Só os números, como aparecem na conta de água. É usada uma vez para achar a área e não fica guardada."
+        }
+      },
+      "location": {
+        "title": "Localização",
+        "description": "Coloque o marcador no imóvel. Ele começa na localização da sua casa. Só a área fica guardada, não o ponto.",
+        "data": {
+          "location": "Localização"
+        }
+      },
+      "pick_area": {
+        "title": "Escolha a área",
+        "description": "O ponto está a menos de {distance} m de mais de uma área de abastecimento (o ponto cai em: {containing}). Confira a área no site público ou use o CDC para ter a resposta exata.",
+        "data": {
+          "area_id": "Área de abastecimento"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Não foi possível falar com o serviço da AQUA Pernambuco. Tente de novo mais tarde.",
+      "unknown": "Resposta inesperada do serviço.",
+      "invalid_cdc": "Digite só os números do CDC.",
+      "invalid_registration": "Digite só os números da matrícula.",
+      "cdc_not_found": "Este CDC não foi encontrado.",
+      "registration_not_found": "Esta matrícula não foi encontrada.",
+      "no_area": "Nenhuma área de abastecimento cobre este ponto."
+    },
+    "abort": {
+      "already_configured": "Esta área de abastecimento já foi adicionada."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "interruption": {
+        "name": "Interrupção anunciada"
+      }
+    },
+    "calendar": {
+      "interruptions": {
+        "name": "Interrupções"
+      }
+    },
+    "sensor": {
+      "situation": {
+        "name": "Abastecimento",
+        "state": {
+          "com_agua": "Com água",
+          "sem_agua": "Sem água",
+          "manutencao": "Manutenção"
+        }
+      },
+      "interruption_start": {
+        "name": "Início da interrupção"
+      },
+      "interruption_end": {
+        "name": "Fim da interrupção"
+      },
+      "published_until": {
+        "name": "Calendário publicado até"
+      }
+    }
+  }
+}

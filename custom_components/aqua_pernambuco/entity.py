@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import ATTRIBUTION, DOMAIN, MANUFACTURER, PUBLIC_SITE_URL
+from .const import ATTRIBUTION, DOMAIN, MANUFACTURER, PUBLIC_SITE_URL, STALE_AFTER
 from .coordinator import AquaPernambucoCoordinator
 
 
@@ -29,3 +30,9 @@ class AquaPernambucoEntity(CoordinatorEntity[AquaPernambucoCoordinator]):
             entry_type=DeviceEntryType.SERVICE,
             configuration_url=PUBLIC_SITE_URL,
         )
+
+    @property
+    def available(self) -> bool:
+        """Stay available on the cached calendar through short outages."""
+        last = self.coordinator.last_success
+        return last is not None and dt_util.now() - last < STALE_AFTER

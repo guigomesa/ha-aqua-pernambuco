@@ -12,7 +12,7 @@ from homeassistant.util import dt as dt_util
 
 from .coordinator import AquaPernambucoConfigEntry, AquaPernambucoCoordinator
 from .entity import AquaPernambucoEntity
-from .model import INTERRUPTIONS, situation_at
+from .model import interruption_at
 
 PARALLEL_UPDATES = 0
 
@@ -37,7 +37,4 @@ class AquaPernambucoInterruptionSensor(AquaPernambucoEntity, BinarySensorEntity)
     @property
     def is_on(self) -> bool | None:
         """Return True during an announced interruption."""
-        situation = situation_at(self.coordinator.data.periods, dt_util.now())
-        if situation is None:
-            return None
-        return situation in INTERRUPTIONS
+        return interruption_at(self.coordinator.data.periods, dt_util.now())

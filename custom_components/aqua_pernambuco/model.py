@@ -18,7 +18,6 @@ class Situation(StrEnum):
     WATER = "com_agua"
     NO_WATER = "sem_agua"
     MAINTENANCE = "manutencao"
-    OUTSIDE_SUPPLY_HOURS = "fora_do_horario"
 
 
 RAW_SITUATIONS: dict[str, Situation] = {
@@ -80,8 +79,9 @@ def period_from_attributes(attributes: dict) -> Period | None:
         return None
     start = wall_clock_from_epoch_ms(start_ms)
     end = wall_clock_from_epoch_ms(end_ms)
-    # "Termino" is the last minute in effect (e.g. 23:59 or 05:59).
-    if end.minute == 59:
+    # "Termino" is the last minute in effect (17:00 is followed by 17:01),
+    # except an exact midnight, which does not take the next day (as the site).
+    if (end.hour, end.minute) != (0, 0):
         end += timedelta(minutes=1)
     if end <= start:
         return None
@@ -89,37 +89,57 @@ def period_from_attributes(attributes: dict) -> Period | None:
 
 
 def situation_at(periods: Iterable[Period], when: datetime) -> Situation | None:
-    """Return the situation in effect, or None when the calendar has no data.
+    """Return the situation in effect, or None when no period covers the moment.
 
-    A moment that no period covers, while the calendar still has periods
-    after it, is outside the area's supply hours (rotation schedule).
+    The public site leaves uncovered minutes blank too, so nothing is assumed.
     """
     covering = [p.situation for p in periods if p.covers(when)]
-    if covering:
-        return max(covering, key=_PRIORITY.__getitem__)
-    if any(p.end > when for p in periods):
-        return Situation.OUTSIDE_SUPPLY_HOURS
+    if not covering:
+        return None
+    return max(covering, key=_PRIORITY.__getitem__)
+
+
+def interruption_at(periods: Iterable[Period], when: datetime) -> bool | None:
+    """Return whether an interruption is announced for the moment.
+
+    False when none is announced while the calendar is published beyond the
+    moment; None once the published calendar has ended.
+    """
+    periods = list(periods)
+    situation = situation_at(periods, when)
+    if situation in INTERRUPTIONS:
+        return True
+    if situation is not None or any(p.end > when for p in periods):
+        return False
     return None
 
 
-def interruption_blocks(periods: Iterable[Period]) -> list[Period]:
+def interruption_blocks(
+    periods: Iterable[Period], *, same_situation: bool = False
+) -> list[Period]:
     """Merge overlapping or adjacent interruptions into blocks.
 
-    A merged block takes the highest-priority situation among its parts.
+    With same_situation, only interruptions of the same kind are merged;
+    otherwise a block takes the highest-priority situation among its parts.
     """
     blocks: list[Period] = []
     for period in sorted(
-        (p for p in periods if p.situation in INTERRUPTIONS), key=lambda p: p.start
+        (p for p in periods if p.situation in INTERRUPTIONS),
+        key=lambda p: (p.situation.value, p.start) if same_situation else p.start,
     ):
-        if blocks and period.start <= blocks[-1].end:
-            last = blocks[-1]
+        last = blocks[-1] if blocks else None
+        if (
+            last is not None
+            and period.start <= last.end
+            and (not same_situation or period.situation is last.situation)
+        ):
             situation = max(
                 (last.situation, period.situation), key=_PRIORITY.__getitem__
             )
             blocks[-1] = Period(last.start, max(last.end, period.end), situation)
         else:
             blocks.append(period)
-    return blocks
+    return sorted(blocks, key=lambda p: p.start)
 
 
 def current_or_next_interruption(

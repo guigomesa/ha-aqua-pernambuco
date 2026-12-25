@@ -1,0 +1,90 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Find your supply area",
+        "description": "The AQUA Pernambuco public calendar announces, per supply area, when there will be no water or maintenance. Choose how to find your area. The CDC and the registration are on the water bill.",
+        "menu_options": {
+          "cdc": "By CDC (water bill)",
+          "registration": "By registration number (water bill)",
+          "location": "By location on the map"
+        }
+      },
+      "cdc": {
+        "title": "CDC",
+        "data": {
+          "cdc": "CDC"
+        },
+        "data_description": {
+          "cdc": "Numbers only, as printed on the water bill. It is used once to find the area and is not stored."
+        }
+      },
+      "registration": {
+        "title": "Registration",
+        "data": {
+          "registration": "Registration number"
+        },
+        "data_description": {
+          "registration": "Numbers only, as printed on the water bill. It is used once to find the area and is not stored."
+        }
+      },
+      "location": {
+        "title": "Location",
+        "description": "Place the pin on the property. It starts at your home location. Only the area is stored, not the point.",
+        "data": {
+          "location": "Location"
+        }
+      },
+      "pick_area": {
+        "title": "Choose the area",
+        "description": "The point is less than {distance} m from more than one supply area (the point falls in: {containing}). Confirm the area on the public site or use the CDC for an exact answer.",
+        "data": {
+          "area_id": "Supply area"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach the AQUA Pernambuco service. Try again later.",
+      "unknown": "Unexpected answer from the service.",
+      "invalid_cdc": "Type only the CDC numbers.",
+      "invalid_registration": "Type only the registration numbers.",
+      "cdc_not_found": "This CDC was not found.",
+      "registration_not_found": "This registration was not found.",
+      "no_area": "No supply area covers this point."
+    },
+    "abort": {
+      "already_configured": "This supply area is already added."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "interruption": {
+        "name": "Announced interruption"
+      }
+    },
+    "calendar": {
+      "interruptions": {
+        "name": "Interruptions"
+      }
+    },
+    "sensor": {
+      "situation": {
+        "name": "Supply",
+        "state": {
+          "com_agua": "Water",
+          "sem_agua": "No water",
+          "manutencao": "Maintenance"
+        }
+      },
+      "interruption_start": {
+        "name": "Interruption start"
+      },
+      "interruption_end": {
+        "name": "Interruption end"
+      },
+      "published_until": {
+        "name": "Calendar published until"
+      }
+    }
+  }
+}
